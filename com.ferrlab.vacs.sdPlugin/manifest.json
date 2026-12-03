@@ -1,0 +1,270 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "vacs",
+	"Version": "0.3.0.0",
+	"Author": "FerrLab",
+	"Description": "Control vacs (VATSIM ATC Communication System): push-to-talk, direct-access station keys, answer/end, prio and Stream Deck + dials. Needs the vacs remote control server enabled.",
+	"Category": "vacs",
+	"CategoryIcon": "imgs/plugin/category",
+	"Icon": "imgs/plugin/icon",
+	"URL": "https://github.com/vacs-project/vacs",
+	"UUID": "com.ferrlab.vacs",
+	"CodePath": "bin/plugin.js",
+	"PropertyInspectorPath": "ui/pi.html",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"Nodejs": {
+		"Version": "20"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Actions": [
+		{
+			"Name": "Station",
+			"UUID": "com.ferrlab.vacs.station",
+			"Icon": "imgs/actions/station",
+			"Tooltip": "Direct-access key for a vacs station: call, answer, end, or pick an own station as call source",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/station-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Push-to-talk",
+			"UUID": "com.ferrlab.vacs.ptt",
+			"Icon": "imgs/actions/ptt",
+			"Tooltip": "Holds the key bound to PTT in vacs (F13 by default) while pressed",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/ptt-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Answer / End",
+			"UUID": "com.ferrlab.vacs.callcontrol",
+			"Icon": "imgs/actions/callcontrol",
+			"Tooltip": "Answers the next incoming call, otherwise ends the active call",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/callcontrol-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Prio",
+			"UUID": "com.ferrlab.vacs.prio",
+			"Icon": "imgs/actions/prio",
+			"Tooltip": "Toggles call priority for the next call, or radio prio",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/prio-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Say Again",
+			"UUID": "com.ferrlab.vacs.sayagain",
+			"Icon": "imgs/actions/sayagain",
+			"Tooltip": "Replays the last received transmission",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/sayagain-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Call Source",
+			"UUID": "com.ferrlab.vacs.source",
+			"Icon": "imgs/actions/source",
+			"Tooltip": "Shows the station you call from; press to cycle through your own stations",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/source-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Radio Link",
+			"UUID": "com.ferrlab.vacs.radio",
+			"Icon": "imgs/actions/radio",
+			"Tooltip": "TrackAudio / Audio for VATSIM link state; press to reconnect",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/radio-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "vacs Connection",
+			"UUID": "com.ferrlab.vacs.connection",
+			"Icon": "imgs/actions/connection",
+			"Tooltip": "vacs network status; press to connect, hold to disconnect",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/connection-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Back",
+			"UUID": "com.ferrlab.vacs.back",
+			"Icon": "imgs/actions/back",
+			"Tooltip": "Returns to the profile you were using before the vacs profile",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/back-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Open vacs Profile",
+			"UUID": "com.ferrlab.vacs.openprofile",
+			"Icon": "imgs/actions/openprofile",
+			"Tooltip": "Put this on your normal profile: switches to the vacs profile (blinks when a call comes in)",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/actions/openprofile-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Station Browser",
+			"UUID": "com.ferrlab.vacs.stationdial",
+			"Icon": "imgs/actions/stationdial",
+			"Tooltip": "Turn to scroll through stations, push to call / answer / end",
+			"Controllers": [
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"Icon": "imgs/actions/stationdial",
+				"TriggerDescription": {
+					"Rotate": "Select station",
+					"Push": "Call / answer / end",
+					"Touch": "Call / answer / end",
+					"LongTouch": "Back to first"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/actions/station-key"
+				}
+			]
+		},
+		{
+			"Name": "Call Status",
+			"UUID": "com.ferrlab.vacs.calldial",
+			"Icon": "imgs/actions/calldial",
+			"Tooltip": "Shows the call in progress or ringing. Push answers or ends. When idle, turn to pick the call source and push to arm prio",
+			"Controllers": [
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"Icon": "imgs/actions/calldial",
+				"TriggerDescription": {
+					"Rotate": "Pick incoming call / call source",
+					"Push": "Answer / end (idle: prio)",
+					"Touch": "Answer / end (idle: prio)",
+					"LongTouch": "Toggle prio"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/actions/callcontrol-key"
+				}
+			]
+		},
+		{
+			"Name": "Volume",
+			"UUID": "com.ferrlab.vacs.volumedial",
+			"Icon": "imgs/actions/volumedial",
+			"Tooltip": "Adjusts a vacs volume (output, mic, click or chime)",
+			"Controllers": [
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"Icon": "imgs/actions/volumedial",
+				"TriggerDescription": {
+					"Rotate": "Volume",
+					"Push": "Mute / unmute",
+					"Touch": "Mute / unmute",
+					"LongTouch": "Re-read from vacs"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/actions/volume-key"
+				}
+			]
+		}
+	],
+	"Profiles": [
+		{
+			"Name": "profiles/vacs Plus 2",
+			"DeviceType": 7,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		}
+	]
+}

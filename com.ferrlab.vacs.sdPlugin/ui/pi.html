@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>vacs</title>
+<style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 8px 12px 16px 4px; background: #2d2d2d; color: #d8d8d8; font: 9pt "Segoe UI", Arial, sans-serif; }
+    .row { display: flex; align-items: center; min-height: 30px; margin: 2px 0; }
+    .row > label { flex: 0 0 96px; text-align: right; padding-right: 10px; color: #969696; }
+    .row > .field { flex: 1; min-width: 0; }
+    input[type=text], select { width: 100%; box-sizing: border-box; height: 26px; background: #3d3d3d; color: #d8d8d8; border: 1px solid #3d3d3d; border-radius: 3px; padding: 0 6px; font: inherit; }
+    input[type=text]:focus, select:focus { outline: none; border-color: #5b95f9; }
+    input[type=checkbox] { accent-color: #5b95f9; }
+    .hint { margin: 2px 0 6px 106px; color: #8a8a8a; font-size: 8pt; line-height: 1.35; }
+    .hint code { color: #d8d8d8; }
+    hr { border: none; border-top: 1px solid #444; margin: 12px 0 8px 106px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; flex: none; }
+    .dot.ok { background: #4ade80; } .dot.warn { background: #facc15; }
+    .hidden { display: none !important; }
+    .warn { color: #facc15; }
+</style>
+</head>
+<body>
+
+<!-- Station key -->
+<section data-for="station">
+    <div class="row"><label>Station</label><div class="field">
+        <input type="text" id="stationId" list="stations" placeholder="e.g. SBGR_TWR" spellcheck="false" autocomplete="off" />
+        <datalist id="stations"></datalist>
+    </div></div>
+    <div class="hint" id="stationHint">Pick from the list or type a station ID.</div>
+    <div class="row"><label>Label</label><div class="field">
+        <input type="text" id="label" placeholder="from vacs profile" />
+    </div></div>
+    <div class="hint">Optional. Use <code>|</code> for line breaks, e.g. <code>GRU|TWR</code>.</div>
+</section>
+
+<!-- PTT -->
+<section data-for="ptt">
+    <div class="row"><label>Key</label><div class="field"><select id="key"></select></div></div>
+    <div class="row"><label>Mode</label><div class="field">
+        <select id="mode"><option value="hold">Hold to talk</option><option value="toggle">Latch (press on, press off)</option></select>
+    </div></div>
+    <div class="row"><label>Label</label><div class="field"><input type="text" id="pttLabel" placeholder="PTT" /></div></div>
+    <div class="hint" id="pttHint">Pick the key vacs has bound to PTT or radio PTT, or bind a new one: in vacs Settings &gt; Hotkeys, click the binding and press this Stream Deck key.</div>
+</section>
+
+<!-- Prio -->
+<section data-for="prio">
+    <div class="row"><label>Type</label><div class="field">
+        <select id="kind"><option value="call">Call prio (next call)</option><option value="radio">Radio prio</option></select>
+    </div></div>
+</section>
+
+<!-- Station browser dial -->
+<section data-for="stationdial">
+    <div class="row"><label>Show</label><div class="field">
+        <select id="scope"><option value="online">Online stations</option><option value="all">All profile stations</option></select>
+    </div></div>
+    <div class="row"><label>Filter</label><div class="field"><input type="text" id="include" placeholder="e.g. SBGR_* SBSP_* *_APP" spellcheck="false" /></div></div>
+    <div class="hint">Station ID patterns separated by spaces or commas. <code>*</code> and <code>?</code> are wildcards. Empty shows everything.</div>
+    <div class="row"><label></label><div class="field"><label><input type="checkbox" id="showOwn" /> Include my own stations</label></div></div>
+    <div class="row"><label></label><div class="field"><label><input type="checkbox" id="follow" checked /> Jump to a station when it calls me</label></div></div>
+</section>
+
+<!-- Volume dial -->
+<section data-for="volumedial">
+    <div class="row"><label>Volume</label><div class="field">
+        <select id="volumeType">
+            <option value="output">Output (call audio)</option>
+            <option value="input">Input (microphone)</option>
+            <option value="click">Click</option>
+            <option value="chime">Chime / ring</option>
+        </select>
+    </div></div>
+    <div class="row"><label>Step</label><div class="field">
+        <select id="step"><option value="1">1%</option><option value="2">2%</option><option value="5">5%</option><option value="10">10%</option></select>
+    </div></div>
+</section>
+
+<section data-for="callcontrol sayagain calldial source radio connection back openprofile">
+    <div class="hint" style="margin-left:4px">No settings needed for this action.</div>
+</section>
+
+<hr />
+<div class="row"><label>vacs address</label><div class="field"><input type="text" id="address" placeholder="127.0.0.1:9600" spellcheck="false" /></div></div>
+<div class="row"><label>Status</label><div class="field status"><span class="dot" id="dot"></span><span id="statusText">connecting…</span></div></div>
+<div class="hint">Shared by all vacs actions. In vacs, enable Settings &gt; Remote control (port 9600 by default).</div>
+
+<script>
+    let ws, uuid, actionUUID, settings = {}, globals = {}, info = {};
+    const $ = id => document.getElementById(id);
+    const kind = () => (actionUUID || "").split(".").pop();
+
+    function send(event, extra) {
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify(Object.assign({ event, context: uuid }, extra || {})));
+    }
+    const saveSettings = () => send("setSettings", { action: actionUUID, payload: settings });
+    const saveGlobals = () => send("setGlobalSettings", { payload: globals });
+    const askCatalog = () => send("sendToPlugin", { action: actionUUID, payload: { request: "catalog" } });
+
+    // field id -> settings key, default
+    const FIELDS = {
+        station: [["stationId", "stationId", ""], ["label", "label", ""]],
+        ptt: [["key", "key", "F13"], ["mode", "mode", "hold"], ["pttLabel", "label", ""]],
+        prio: [["kind", "kind", "call"]],
+        stationdial: [["scope", "scope", "online"], ["include", "include", ""], ["showOwn", "showOwn", false], ["follow", "follow", true]],
+        volumedial: [["volumeType", "volumeType", "output"], ["step", "step", "2"]],
+    };
+
+    function bindFields() {
+        for (const [id, key, def] of FIELDS[kind()] || []) {
+            const el = $(id);
+            const v = settings[key] === undefined ? def : settings[key];
+            if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+            const handler = () => {
+                settings[key] = el.type === "checkbox" ? el.checked : el.value.trim();
+                saveSettings();
+                if (key === "stationId") describeStation();
+                if (key === "key") describePtt();
+            };
+            el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", handler);
+        }
+    }
+
+    function describeStation() {
+        const id = ($("stationId").value || "").trim();
+        const s = (info.catalog || []).find(x => x.id === id);
+        $("stationHint").textContent = !id ? "Pick from the list or type a station ID."
+            : !s ? "Unknown to vacs right now (fine if it is not in your profile or not online)."
+            : `${s.label} · ${s.own ? "your own station: pressing it sets your call source" : s.online ? "online" : "offline"}`;
+    }
+
+    function describePtt() {
+        const t = info.transmit;
+        const key = $("key").value;
+        const el = $("pttHint");
+        if (!t) return;
+        const parts = [];
+        parts.push(`vacs call mic mode: ${t.callMicMode}.`);
+        parts.push(`PTT: ${t.pushToTalkLabel || t.pushToTalk || "unbound"}, radio PTT: ${t.radioPushToTalkLabel || t.radioPushToTalk || "unbound"}.`);
+        const bound = [t.pushToTalk, t.radioPushToTalk, t.pushToMute].includes(key);
+        el.innerHTML = "";
+        el.append(parts.join(" "));
+        if (!bound) {
+            const w = document.createElement("div");
+            w.className = "warn";
+            w.textContent = `${key} is not bound in vacs yet. In vacs Settings > Hotkeys, click PTT and press this Stream Deck key.`;
+            el.append(w);
+        }
+    }
+
+    function applyInfo(p) {
+        info = p || {};
+        if (info.keys && kind() === "ptt") {
+            const sel = $("key"), cur = settings.key || "F13";
+            sel.innerHTML = info.keys.map(k => `<option value="${k}">${k}</option>`).join("");
+            sel.value = cur;
+            describePtt();
+        }
+        if (info.catalog) {
+            $("stations").innerHTML = info.catalog
+                .map(s => `<option value="${s.id}">${s.label}${s.own ? " (own)" : s.online ? " · online" : ""}</option>`).join("");
+            if (kind() === "station") describeStation();
+        }
+        const dot = $("dot"), txt = $("statusText");
+        dot.className = "dot" + (info.connected ? (info.signaling === "connected" ? " ok" : " warn") : "");
+        txt.textContent = !info.connected ? `vacs not reachable at ${info.address || "?"}`
+            : info.signaling === "connected" ? `connected${info.position ? " as " + info.position : ""}`
+            : "vacs running, not connected to the network";
+    }
+
+    window.connectElgatoStreamDeckSocket = (port, inUUID, registerEvent, inInfo, actionInfo) => {
+        uuid = inUUID;
+        const ai = JSON.parse(actionInfo);
+        actionUUID = ai.action;
+        settings = (ai.payload && ai.payload.settings) || {};
+
+        document.querySelectorAll("section[data-for]").forEach(s => {
+            s.classList.toggle("hidden", !s.dataset.for.split(" ").includes(kind()));
+        });
+        if (kind() === "ptt") {
+            $("key").innerHTML = ["F13","F14","F15","F16","F17","F18","F19","F20","F21","F22","F23","F24","ControlLeft","ControlRight"].map(k => `<option>${k}</option>`).join("");
+        }
+        bindFields();
+
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+        ws.onopen = () => {
+            ws.send(JSON.stringify({ event: registerEvent, uuid }));
+            send("getGlobalSettings");
+            askCatalog();
+            setInterval(askCatalog, 3000);
+        };
+        ws.onmessage = e => {
+            const m = JSON.parse(e.data);
+            if (m.event === "didReceiveGlobalSettings") {
+                globals = (m.payload && m.payload.settings) || {};
+                if (document.activeElement !== $("address")) $("address").value = globals.address || "";
+            } else if (m.event === "sendToPropertyInspector") {
+                applyInfo(m.payload);
+            } else if (m.event === "didReceiveSettings") {
+                settings = (m.payload && m.payload.settings) || settings;
+            }
+        };
+    };
+
+    let addrTimer;
+    $("address").addEventListener("input", () => {
+        clearTimeout(addrTimer);
+        addrTimer = setTimeout(() => {
+            globals.address = $("address").value.trim() || "127.0.0.1:9600";
+            saveGlobals();
+            setTimeout(askCatalog, 1500);
+        }, 600);
+    });
+</script>
+</body>
+</html>
