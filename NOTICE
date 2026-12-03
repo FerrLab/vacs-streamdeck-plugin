@@ -1,0 +1,24 @@
+vacs for Stream Deck
+Copyright 2026 FerrLab
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This product includes code derived from vacs, the VATSIM ATC Communication
+System (https://github.com/vacs-project/vacs).
+
+    Copyright (c) 2025-2026 The vacs Project Contributors
+
+vacs is dual-licensed under the MIT License and the Apache License,
+Version 2.0. It is used here under the Apache License, Version 2.0.
+
+The derived parts are JavaScript ports of logic from the vacs client, changed
+to run inside a Stream Deck plugin:
+
+  - src/vacs.js        call and station state (vacs-client frontend:
+                       call-store.ts, startCall, useStationKeyInteraction)
+  - src/render.js      call state colours (getCallStateColors)
+  - src/keysender.js   key code table
+                       (vacs-client/src/keybinds/runtime/windows.rs)
+
+This project is not part of vacs and is not affiliated with or endorsed by the
+vacs project, VATSIM or Elgato.

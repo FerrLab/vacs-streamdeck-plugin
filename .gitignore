@@ -1,0 +1,18 @@
+node_modules/
+
+# build output
+build/
+dist/
+*.streamDeckPlugin
+com.ferrlab.vacs.sdPlugin/bin/plugin.js
+com.ferrlab.vacs.sdPlugin/LICENSE
+com.ferrlab.vacs.sdPlugin/NOTICE
+com.ferrlab.vacs.sdPlugin/THIRD-PARTY-NOTICES.txt
+
+# written by the plugin while it runs
+com.ferrlab.vacs.sdPlugin/logs/
+*.log
+
+.env*
+.DS_Store
+Thumbs.db

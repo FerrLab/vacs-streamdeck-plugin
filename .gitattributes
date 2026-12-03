@@ -1,0 +1,9 @@
+* text=auto
+
+*.png binary
+*.streamDeckProfile binary
+*.streamDeckPlugin binary
+
+# generated from src/profiles.js
+docs/profiles.md linguist-generated
+docs/layouts/*.svg linguist-generated

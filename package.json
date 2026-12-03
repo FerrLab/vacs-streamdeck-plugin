@@ -1,21 +1,48 @@
 {
-  "name": "sd",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "name": "vacs-streamdeck-plugin",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Stream Deck plugin for vacs, the VATSIM ATC Communication System: push-to-talk, direct-access station keys, call control and dials.",
+  "keywords": [
+    "stream-deck",
+    "streamdeck-plugin",
+    "elgato",
+    "vacs",
+    "vatsim",
+    "atc"
+  ],
+  "homepage": "https://github.com/FerrLab/vacs-streamdeck-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/FerrLab/vacs-streamdeck-plugin/issues"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FerrLab/vacs-streamdeck-plugin.git"
+  },
+  "author": "FerrLab",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "profiles": "node scripts/make-profiles.mjs",
+    "docs": "node scripts/make-docs.mjs",
+    "images": "node scripts/make-images.mjs",
+    "pretest": "npm run build",
+    "test": "node test/profiles.mjs && node test/e2e.mjs",
+    "validate": "streamdeck validate com.ferrlab.vacs.sdPlugin",
+    "prepackage": "npm run build",
+    "package": "streamdeck pack com.ferrlab.vacs.sdPlugin --output dist --force",
+    "version": "node scripts/sync-version.mjs && npm run profiles && git add com.ferrlab.vacs.sdPlugin"
+  },
   "dependencies": {
     "@elgato/streamdeck": "^3.0.7",
-    "esbuild": "^0.28.2",
     "ws": "^8.23.1"
   },
-  "type": "module",
   "devDependencies": {
-    "@elgato/cli": "^1.10.6"
+    "@elgato/cli": "^1.10.6",
+    "esbuild": "^0.28.2"
   }
 }

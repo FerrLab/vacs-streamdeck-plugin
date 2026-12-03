@@ -37,6 +37,9 @@ export const KEYS = {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+// VACS_SD_KEYSENDER=dry logs key events instead of injecting them, so the tests never press real keys.
+const DRY = process.env.VACS_SD_KEYSENDER === "dry";
+
 class KeySender {
     constructor() {
         this.proc = undefined;
@@ -68,6 +71,7 @@ class KeySender {
 
     // Start the helper ahead of the first press so the first PTT is instant.
     warmUp() {
+        if (DRY) return;
         try {
             this.ensure();
         } catch {}
@@ -76,6 +80,7 @@ class KeySender {
     write(dir, name) {
         const k = KEYS[name];
         if (!k) throw new Error(`Unknown key ${name}`);
+        if (DRY) return this.log(`keysender dry run: ${dir} ${name}`);
         this.ensure().stdin.write(`${dir} ${k.vk} ${k.scan} ${k.ext ? 1 : 0}\n`);
     }
 

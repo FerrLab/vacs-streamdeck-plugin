@@ -1,5 +1,0 @@
-2026-12-03T16:00:00.280Z INFO  vacs: vacs plugin started, target ws://127.0.0.1:9601/ws
-2026-12-03T16:00:00.286Z INFO  vacs: connected to ws://127.0.0.1:9601/ws
-2026-12-03T16:00:07.709Z WARN  vacs: PTT key injection is Windows only
-2026-12-03T16:00:08.011Z INFO  vacs: disconnected from vacs
-2026-12-03T16:00:09.014Z INFO  vacs: connected to ws://127.0.0.1:9601/ws

@@ -1,0 +1,49 @@
+name: Release
+
+# Pushing a version tag (v1.2.3) builds the plugin and publishes it as a GitHub release.
+# Create the tag with `npm version <x.y.z>` so package.json, the manifest and the bundled
+# profiles all carry the same version, then `git push --follow-tags`.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    permissions:
+      contents: write # create the release and upload the plugin file
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check the tag matches the plugin version
+        shell: bash
+        run: node scripts/sync-version.mjs --check "$GITHUB_REF_NAME"
+
+      - run: npm test
+
+      - name: Validate with the Stream Deck CLI
+        run: npm run validate
+
+      - name: Package
+        run: npm run package
+
+      - name: Publish the GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/com.ferrlab.vacs.streamDeckPlugin \
+            --title "vacs for Stream Deck ${GITHUB_REF_NAME#v}" \
+            --generate-notes \
+            --verify-tag
