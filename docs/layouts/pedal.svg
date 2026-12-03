@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="348" height="132" viewBox="0 0 348 132">
+<rect width="348" height="132" rx="18" fill="#0b0d12"/>
+<svg x="18" y="18" width="96" height="96" viewBox="0 0 144 144">
+<rect width="144" height="144" fill="#0b0d12"/>
+<rect x="2" y="2" width="140" height="140" rx="14" fill="#d1d5db"/>
+<path d="M4 16 Q4 4 16 4 H128 Q140 4 140 16" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+<path d="M140 128 Q140 140 128 140 H16 Q4 140 4 128" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="3"/>
+<text x="72" y="72" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="40" fill="#6b7280" text-anchor="middle" dominant-baseline="central">END</text>
+</svg>
+<svg x="126" y="18" width="96" height="96" viewBox="0 0 144 144">
+<rect width="144" height="144" fill="#0b0d12"/>
+<rect x="2" y="2" width="140" height="140" rx="14" fill="#1f2430"/>
+<path d="M4 16 Q4 4 16 4 H128 Q140 4 140 16" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+<path d="M140 128 Q140 140 128 140 H16 Q4 140 4 128" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="3"/>
+<text x="72" y="64" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="40" fill="#f3f4f6" text-anchor="middle" dominant-baseline="central">PTT</text><text x="72" y="126" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="18" fill="#f3f4f6" text-anchor="middle" dominant-baseline="central" opacity="0.85">L CTRL</text>
+</svg>
+<svg x="234" y="18" width="96" height="96" viewBox="0 0 144 144">
+<rect width="144" height="144" fill="#0b0d12"/>
+<rect x="2" y="2" width="140" height="140" rx="14" fill="#d1d5db"/>
+<path d="M4 16 Q4 4 16 4 H128 Q140 4 140 16" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+<path d="M140 128 Q140 140 128 140 H16 Q4 140 4 128" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="3"/>
+<text x="72" y="52" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="40" fill="#111827" text-anchor="middle" dominant-baseline="central">SAY</text><text x="72" y="92" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="34" fill="#111827" text-anchor="middle" dominant-baseline="central">AGAIN</text>
+</svg>
+</svg>

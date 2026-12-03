@@ -2,6 +2,7 @@ import streamDeck, { SingletonAction } from "@elgato/streamdeck";
 import { vacs } from "./vacs.js";
 import { keySender, KEYS } from "./keysender.js";
 import { keySvg, stripSvg, offlineKey, callStateColors, toDataUri } from "./render.js";
+import { profileForDeviceType } from "./profiles.js";
 
 const UUID = "com.ferrlab.vacs";
 const log = streamDeck.logger.createScope("vacs");
@@ -454,8 +455,6 @@ class ConnectionKey extends VacsAction {
 
 // ----------------------------------------------------------------- Profile navigation keys
 
-const VACS_PROFILE = "profiles/vacs Plus 2"; // must match manifest Profiles[].Name
-
 // Back: returns to the profile that was active before (your normal profile)
 class BackKey extends VacsAction {
     manifestId = `${UUID}.back`;
@@ -473,7 +472,7 @@ class BackKey extends VacsAction {
     }
 }
 
-// Open vacs: for your normal profile, jumps into the bundled vacs profile
+// Open vacs: for your normal profile, jumps into the vacs profile bundled for this Stream Deck model
 class OpenProfileKey extends VacsAction {
     manifestId = `${UUID}.openprofile`;
 
@@ -487,8 +486,11 @@ class OpenProfileKey extends VacsAction {
     }
 
     async onKeyDown(ev) {
+        const device = ev.action.device;
+        const profile = profileForDeviceType(device.type);
+        if (!profile) return fail(ev.action, new Error(`No vacs profile is bundled for ${device.name ?? "this device"} (type ${device.type})`));
         try {
-            await streamDeck.profiles.switchToProfile(ev.action.device.id, VACS_PROFILE);
+            await streamDeck.profiles.switchToProfile(device.id, profile);
         } catch (err) {
             fail(ev.action, err);
         }

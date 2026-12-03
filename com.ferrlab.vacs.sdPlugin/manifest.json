@@ -1,7 +1,7 @@
 {
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"Name": "vacs",
-	"Version": "0.3.0.0",
+	"Version": "0.4.0.0",
 	"Author": "FerrLab",
 	"Description": "Control vacs (VATSIM ATC Communication System): push-to-talk, direct-access station keys, answer/end, prio and Stream Deck + dials. Needs the vacs remote control server enabled.",
 	"Category": "vacs",
@@ -262,6 +262,48 @@
 		{
 			"Name": "profiles/vacs Plus 2",
 			"DeviceType": 7,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		},
+		{
+			"Name": "profiles/vacs Plus XL 1",
+			"DeviceType": 13,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		},
+		{
+			"Name": "profiles/vacs XL 1",
+			"DeviceType": 2,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		},
+		{
+			"Name": "profiles/vacs Classic 1",
+			"DeviceType": 0,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		},
+		{
+			"Name": "profiles/vacs Neo 1",
+			"DeviceType": 9,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		},
+		{
+			"Name": "profiles/vacs Mini 1",
+			"DeviceType": 1,
+			"Readonly": false,
+			"DontAutoSwitchWhenInstalled": false,
+			"AutoInstall": true
+		},
+		{
+			"Name": "profiles/vacs Pedal 1",
+			"DeviceType": 5,
 			"Readonly": false,
 			"DontAutoSwitchWhenInstalled": false,
 			"AutoInstall": true

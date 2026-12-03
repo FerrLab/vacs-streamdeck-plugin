@@ -1,10 +1,15 @@
 // End-to-end test: real bundled plugin <-> fake Stream Deck host <-> mock vacs remote server.
+// Run `npm run build` first. SNAPSHOT=1 also renders PNG snapshots into build/e2e
+// (needs rsvg-convert and ImageMagick's convert).
 import { WebSocketServer } from "ws";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { unzip } from "../scripts/lib/zip.mjs";
+import { DEVICES, profilePath } from "../src/profiles.js";
 
 const SD_PORT = 9700, VACS_PORT = 9601;
+const SNAPSHOTS = process.env.SNAPSHOT === "1";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -155,16 +160,22 @@ const registered = new Promise(resolve => {
 });
 
 const DEVICE = "DEV1";
+const DEVICE_XL = "DEV2";
+const DEVICE_STUDIO = "DEV3"; // a model without a bundled profile
 const info = {
     application: { font: "Arial", language: "en", platform: "windows", platformVersion: "10.0.19045", version: "7.1.0.0" },
     plugin: { uuid: "com.ferrlab.vacs", version: "0.1.0.0" },
     devicePixelRatio: 2,
     colors: {},
-    devices: [{ id: DEVICE, name: "Stream Deck +", size: { columns: 4, rows: 2 }, type: 7 }],
+    devices: [
+        { id: DEVICE, name: "Stream Deck +", size: { columns: 4, rows: 2 }, type: 7 },
+        { id: DEVICE_XL, name: "Stream Deck XL", size: { columns: 8, rows: 4 }, type: 2 },
+        { id: DEVICE_STUDIO, name: "Stream Deck Studio", size: { columns: 16, rows: 2 }, type: 10 },
+    ],
 };
 
 const dir = path.resolve("com.ferrlab.vacs.sdPlugin");
-const proc = spawn(process.execPath, ["bin/plugin.js", "-port", String(SD_PORT), "-pluginUUID", "PLUG", "-registerEvent", "registerPlugin", "-info", JSON.stringify(info)], { cwd: dir, stdio: ["ignore", "pipe", "pipe"] });
+const proc = spawn(process.execPath, ["bin/plugin.js", "-port", String(SD_PORT), "-pluginUUID", "PLUG", "-registerEvent", "registerPlugin", "-info", JSON.stringify(info)], { cwd: dir, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, VACS_SD_KEYSENDER: "dry" } });
 let pluginLog = "";
 proc.stdout.on("data", d => (pluginLog += d));
 proc.stderr.on("data", d => (pluginLog += d));
@@ -175,8 +186,10 @@ check("plugin registers with Stream Deck host", true);
 const send = obj => plugin.send(JSON.stringify(obj));
 const appear = (ctx, action, controller, settings, col, row) =>
     send({ event: "willAppear", action: `com.ferrlab.vacs.${action}`, context: ctx, device: DEVICE, payload: { controller, coordinates: { column: col, row }, settings, isInMultiAction: false, state: 0 } });
-const keyDown = (ctx, action, settings = {}) =>
-    send({ event: "keyDown", action: `com.ferrlab.vacs.${action}`, context: ctx, device: DEVICE, payload: { coordinates: { column: 0, row: 0 }, settings, isInMultiAction: false, state: 0 } });
+const key = (event, ctx, action, settings = {}, device = DEVICE) =>
+    send({ event, action: `com.ferrlab.vacs.${action}`, context: ctx, device, payload: { coordinates: { column: 0, row: 0 }, settings, isInMultiAction: false, state: 0 } });
+const keyDown = (...args) => key("keyDown", ...args);
+const keyUp = (...args) => key("keyUp", ...args);
 const dial = (event, ctx, action, extra = {}, settings = {}) =>
     send({ event, action: `com.ferrlab.vacs.${action}`, context: ctx, device: DEVICE, payload: { controller: "Encoder", coordinates: { column: 0, row: 0 }, settings, ...extra } });
 
@@ -196,6 +209,7 @@ const outDir = path.resolve("build/e2e");
 mkdirSync(outDir, { recursive: true });
 const svgOf = ctx => Buffer.from((images.get(ctx) ?? "").split(",")[1] ?? "", "base64").toString();
 function snapshot(name) {
+    if (!SNAPSHOTS) return;
     const row = (ctxs, w, h) => {
         const files = ctxs.map(ctx => {
             const f = path.join(outDir, `${name}-${ctx}.svg`);
@@ -290,10 +304,13 @@ const pr = invokes.filter(i => i.cmd === "remote_broadcast_store_sync" && i.args
 check("prio key arms call prio", pr?.args.state.prio === true && pr.args.state.callDisplay === null);
 check("prio key turns yellow", svgOf("kPrio").includes("#f8ec2c"));
 
-// --- PTT on non-Windows must fail loudly, not crash
+// --- PTT holds its key while pressed (the key sender runs dry here: nothing is really pressed)
 keyDown("kPtt", "ptt", { key: "F13" });
 await sleep(300);
-check("PTT on Linux shows alert instead of crashing", alerts.includes("kPtt") && proc.exitCode === null);
+check("PTT key shows TX while held", svgOf("kPtt").includes(">TX<") && !alerts.includes("kPtt") && proc.exitCode === null);
+keyUp("kPtt", "ptt", { key: "F13" });
+await sleep(300);
+check("PTT key is idle again after release", svgOf("kPtt").includes(">PTT<") && !alerts.includes("kPtt"));
 
 // --- vacs goes away and comes back
 for (const c of vacsClients) c.terminate();
@@ -304,12 +321,13 @@ check("plugin reconnects to vacs", svgOf("kStation").includes("132.750") && !svg
 snapshot("6-final");
 
 // ------------------------------------------------------------ the shipped Stream Deck + profile
-import("node:fs").then(() => {});
-const { readFileSync, readdirSync } = await import("node:fs");
-const profRoot = path.resolve("build/profile/Profiles");
-const sdProfile = readdirSync(profRoot)[0];
-const pageRoot = path.join(profRoot, sdProfile, "Profiles");
-const page = JSON.parse(readFileSync(path.join(pageRoot, readdirSync(pageRoot)[0], "manifest.json"), "utf8"));
+const pageOf = device => {
+    const files = unzip(readFileSync(path.join(dir, `${profilePath(device)}.streamDeckProfile`)));
+    const name = [...files.keys()].find(n => /\.sdProfile\/Profiles\/[^/]+\/manifest\.json$/.test(n));
+    return JSON.parse(files.get(name).toString("utf8"));
+};
+const plus = DEVICES.find(d => d.id === "plus");
+const page = pageOf(plus);
 const pctx = [];
 for (const c of page.Controllers) {
     for (const [pos, a] of Object.entries(c.Actions ?? {})) {
@@ -327,7 +345,18 @@ send({ event: "keyDown", action: "com.ferrlab.vacs.back", context: "pk_2_1", dev
 send({ event: "keyDown", action: "com.ferrlab.vacs.openprofile", context: "pk_open", device: DEVICE, payload: { coordinates: { column: 0, row: 0 }, settings: {}, isInMultiAction: false, state: 0 } });
 await sleep(300);
 check("Back asks Stream Deck for the previous profile", profileSwitches[0]?.device === DEVICE && profileSwitches[0]?.payload?.profile === undefined, JSON.stringify(profileSwitches[0]));
-check("Open vacs switches to the bundled profile", profileSwitches[1]?.payload?.profile === "profiles/vacs Plus 2", JSON.stringify(profileSwitches[1]));
+check("Open vacs switches to the bundled Stream Deck + profile", profileSwitches[1]?.device === DEVICE && profileSwitches[1]?.payload?.profile === profilePath(plus), JSON.stringify(profileSwitches[1]));
+// Open vacs picks the profile built for the model the key is on
+const openOn = async (device, ctx) => {
+    send({ event: "willAppear", action: "com.ferrlab.vacs.openprofile", context: ctx, device, payload: { controller: "Keypad", coordinates: { column: 0, row: 0 }, settings: {}, isInMultiAction: false, state: 0 } });
+    await sleep(100);
+    keyDown(ctx, "openprofile", {}, device);
+    await sleep(300);
+};
+await openOn(DEVICE_XL, "xl_open");
+check("Open vacs on a Stream Deck XL opens the XL profile", profileSwitches[2]?.device === DEVICE_XL && profileSwitches[2]?.payload?.profile === profilePath(DEVICES.find(d => d.id === "xl")), JSON.stringify(profileSwitches[2]));
+await openOn(DEVICE_STUDIO, "studio_open");
+check("Open vacs on a model without a bundled profile alerts instead of switching", alerts.includes("studio_open") && profileSwitches.length === 3);
 check("profile: PTT key is Left Ctrl, tagged as radio PTT", svgOf("pk_0_0").includes("L CTRL") && svgOf("pk_0_0").includes(">RAD<"));
 check("profile: radio link key shows RX", svgOf("pk_radio").includes("RADIO") && svgOf("pk_radio").includes(">RX<"));
 check("profile: connection key shows ONLINE", svgOf("pk_3_1").includes("ONLINE"));
@@ -355,7 +384,7 @@ kd(); await sleep(1400); ku(); await sleep(300);
 check("hold disconnects from vacs network", invokes.some(i => i.cmd === "signaling_disconnect") && svgOf("pk_3_1").includes("OFFLINE"));
 kd(); await sleep(100); ku(); await sleep(700);
 check("press reconnects", invokes.some(i => i.cmd === "signaling_connect") && svgOf("pk_3_1").includes("ONLINE"));
-{
+if (SNAPSHOTS) {
     const row = (ids, w, h, name) => {
         const files = ids.map(ctx => {
             const f = path.join(outDir, `p-${ctx}.svg`);
@@ -374,6 +403,24 @@ check("press reconnects", invokes.some(i => i.cmd === "signaling_connect") && sv
     const r2 = row(["pk_0_1", "pk_1_1", "pk_2_1", "pk_3_1"], 150, 150, "r2");
     const r3 = row(["pd_0_0", "pd_1_0", "pd_2_0", "pd_3_0"], 150, 75, "r3");
     execFileSync("convert", [r1, r2, r3, "-background", "#000", "-splice", "0x0", "-append", path.join(outDir, "profile.png")]);
+}
+
+// ------------------------------------------------------------ every other bundled profile
+for (const device of DEVICES.filter(d => d !== plus)) {
+    const shown = [];
+    for (const c of pageOf(device).Controllers) {
+        for (const [pos, a] of Object.entries(c.Actions)) {
+            const [column, row] = pos.split(",").map(Number);
+            const event = { action: a.UUID, context: `${device.id}_${c.Type}_${pos}`, device: DEVICE, payload: { controller: c.Type, coordinates: { column, row }, settings: a.Settings, isInMultiAction: false, state: 0 } };
+            shown.push(event);
+            send({ event: "willAppear", ...event });
+        }
+    }
+    await sleep(500);
+    const blank = shown.filter(e => !svgOf(e.context).startsWith("<svg")).map(e => e.context);
+    const placeholders = shown.filter(e => svgOf(e.context).includes(">STATION<")).length;
+    check(`${device.name} profile: all ${shown.length} actions render (${placeholders} station placeholders)`, blank.length === 0 && proc.exitCode === null, blank.join(" "));
+    for (const event of shown) send({ event: "willDisappear", ...event });
 }
 
 proc.kill();
